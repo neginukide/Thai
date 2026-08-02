@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>たびタグ | 日本語 ⇄ タイ語</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Noto+Serif+Thai:wght@500;700&family=Noto+Sans+Thai:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root{
+  --bg: #10171a;
+  --surface: #1a2226;
+  --surface-2: #212b30;
+  --gold: #e7b34e;
+  --jade: #4fa88a;
+  --coral: #e2725b;
+  --text: #f3efe7;
+  --muted: #8b969a;
+  --border: rgba(243,239,231,0.10);
+  --font-jp-d: 'Zen Old Mincho', serif;
+  --font-jp-b: 'Zen Kaku Gothic New', sans-serif;
+  --font-th-d: 'Noto Serif Thai', serif;
+  --font-th-b: 'Noto Sans Thai', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    radial-gradient(circle at 15% 0%, rgba(79,168,138,0.10), transparent 45%),
+    radial-gradient(circle at 90% 15%, rgba(231,179,78,0.08), transparent 40%),
+    var(--bg);
+  color:var(--text);
+  font-family:var(--font-jp-b);
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+.app{max-width:520px;margin:0 auto;padding:20px 16px 56px;}
+
+/* ---------- Header ---------- */
+.hero{padding:18px 4px 22px;border-bottom:1px solid var(--border);margin-bottom:18px;}
+.hero-eyebrow{
+  font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;color:var(--jade);
+  text-transform:uppercase;margin-bottom:6px;display:flex;align-items:center;gap:8px;
+}
+.hero-eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);}
+.hero h1{
+  font-family:var(--font-jp-d);font-weight:700;font-size:30px;margin:0 0 4px;
+  letter-spacing:.02em;
+}
+.hero h1 .th{font-family:var(--font-th-d);color:var(--gold);font-size:26px;margin-left:8px;}
+.hero p{margin:0;color:var(--muted);font-size:13px;line-height:1.6;}
+
+/* ---------- Tabs ---------- */
+.tabs{display:flex;gap:8px;margin-bottom:20px;}
+.tab-btn{
+  flex:1;padding:12px 10px;background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;color:var(--muted);font-family:var(--font-jp-b);font-weight:500;
+  font-size:14px;cursor:pointer;transition:all .2s ease;display:flex;align-items:center;
+  justify-content:center;gap:6px;
+}
+.tab-btn.active{background:var(--surface-2);color:var(--text);border-color:var(--jade);
+  box-shadow:0 0 0 1px var(--jade) inset;}
+.tab-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+
+.panel{display:none;}
+.panel.active{display:block;animation:fade .25s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+
+/* ---------- Talk panel ---------- */
+.direction-row{
+  display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:22px;
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;
+}
+.lang-pill{
+  font-size:14px;padding:7px 14px;border-radius:20px;font-weight:500;
+}
+.lang-pill.ja{font-family:var(--font-jp-b);background:rgba(231,179,78,0.14);color:var(--gold);}
+.lang-pill.th{font-family:var(--font-th-b);background:rgba(79,168,138,0.16);color:var(--jade);}
+.swap-btn{
+  width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--surface-2);
+  color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:16px;transition:transform .2s ease;
+}
+.swap-btn:hover{transform:rotate(180deg);border-color:var(--jade);}
+.swap-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+
+.mic-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:22px;}
+.mic-btn{
+  width:88px;height:88px;border-radius:50%;border:none;cursor:pointer;
+  background:linear-gradient(150deg, var(--jade), #3d8871);
+  color:var(--bg);font-size:30px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 20px rgba(79,168,138,0.35);transition:transform .15s ease, box-shadow .15s ease;
+}
+.mic-btn:active{transform:scale(0.94);}
+.mic-btn.listening{
+  background:linear-gradient(150deg, var(--coral), #b8503b);
+  box-shadow:0 0 0 0 rgba(226,114,91,0.5);
+  animation:pulse 1.4s infinite;
+}
+@media (prefers-reduced-motion: reduce){.mic-btn.listening{animation:none;}}
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 rgba(226,114,91,0.45);}
+  70%{box-shadow:0 0 0 18px rgba(226,114,91,0);}
+  100%{box-shadow:0 0 0 0 rgba(226,114,91,0);}
+}
+.mic-label{font-size:12px;color:var(--muted);font-family:var(--font-mono);letter-spacing:.05em;}
+
+.text-fallback{display:flex;gap:8px;margin-bottom:24px;}
+.text-fallback input{
+  flex:1;background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  color:var(--text);padding:11px 12px;font-size:14px;font-family:inherit;
+}
+.text-fallback input:focus{outline:2px solid var(--jade);outline-offset:-1px;}
+.text-fallback button{
+  background:var(--surface-2);border:1px solid var(--border);color:var(--text);
+  border-radius:8px;padding:0 16px;cursor:pointer;font-size:14px;
+}
+.text-fallback button:focus-visible{outline:2px solid var(--gold);}
+
+.status-line{font-size:12px;color:var(--muted);text-align:center;min-height:16px;margin:-12px 0 18px;font-family:var(--font-mono);}
+.status-line.error{color:var(--coral);}
+
+/* ---------- Tag card (signature element) ---------- */
+.tag-list{display:flex;flex-direction:column;gap:16px;}
+.tag-card{
+  position:relative;background:var(--surface);border:1px solid var(--border);
+  border-radius:4px 10px 10px 4px;padding:16px 16px 14px 26px;
+  box-shadow:0 3px 10px rgba(0,0,0,0.25);
+}
+.tag-card::before{
+  content:'';position:absolute;left:10px;top:16px;width:8px;height:8px;border-radius:50%;
+  background:var(--bg);border:1px solid var(--border);
+}
+.tag-card::after{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:1px;
+  background-image:linear-gradient(var(--border) 60%, transparent 0%);
+  background-size:1px 6px;background-repeat:repeat-y;
+}
+.tag-card:nth-child(odd){transform:rotate(-0.4deg);}
+.tag-card:nth-child(even){transform:rotate(0.5deg);}
+.tag-orig{font-size:12px;color:var(--muted);font-family:var(--font-mono);margin-bottom:6px;
+  display:flex;justify-content:space-between;gap:8px;}
+.tag-orig-text{line-height:1.5;}
+.tag-main{font-size:19px;font-weight:500;line-height:1.5;}
+.tag-main.jp{font-family:var(--font-jp-d);}
+.tag-main.th{font-family:var(--font-th-d);color:var(--gold);}
+.tag-actions{display:flex;gap:10px;margin-top:10px;}
+.tag-actions button{
+  background:none;border:1px solid var(--border);color:var(--muted);border-radius:6px;
+  padding:5px 10px;font-size:12px;cursor:pointer;font-family:var(--font-mono);
+}
+.tag-actions button:hover{color:var(--jade);border-color:var(--jade);}
+.tag-time{font-size:10px;color:var(--muted);opacity:.7;}
+
+.empty-state{
+  text-align:center;padding:40px 20px;color:var(--muted);font-size:13px;
+  border:1px dashed var(--border);border-radius:12px;
+}
+
+/* ---------- Camera panel ---------- */
+.cam-stage{
+  position:relative;width:100%;aspect-ratio:3/4;background:#000;border-radius:14px;
+  overflow:hidden;border:1px solid var(--border);margin-bottom:14px;
+}
+.cam-stage video, .cam-stage img{width:100%;height:100%;object-fit:cover;display:block;}
+.cam-hint{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  color:var(--muted);font-size:13px;text-align:center;padding:20px;
+}
+.cam-controls{display:flex;gap:10px;margin-bottom:20px;}
+.cam-btn-primary{
+  flex:1;background:var(--gold);color:#241a08;border:none;border-radius:10px;
+  padding:13px;font-weight:700;font-size:14px;cursor:pointer;font-family:var(--font-jp-b);
+}
+.cam-btn-secondary{
+  background:var(--surface-2);color:var(--text);border:1px solid var(--border);
+  border-radius:10px;padding:13px 16px;font-size:14px;cursor:pointer;font-family:var(--font-jp-b);
+}
+.cam-btn-primary:disabled{opacity:.5;cursor:not-allowed;}
+.cam-btn-primary:focus-visible, .cam-btn-secondary:focus-visible{outline:2px solid var(--jade);}
+input[type=file]{display:none;}
+
+.price-badge{
+  display:inline-block;margin-top:8px;font-family:var(--font-mono);font-size:13px;
+  color:var(--bg);background:var(--jade);padding:2px 8px;border-radius:4px;
+}
+
+.spinner{
+  width:18px;height:18px;border:2px solid rgba(243,239,231,0.25);border-top-color:var(--gold);
+  border-radius:50%;animation:spin .8s linear infinite;display:inline-block;
+  vertical-align:middle;margin-right:8px;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="hero">
+    <div class="hero-eyebrow"><span class="dot"></span>VOICE &amp; TAG TRANSLATOR</div>
+    <h1>たびタグ<span class="th">แท็กเดินทาง</span></h1>
+    <p>話すだけで日本語⇄タイ語。値札にかざせば、価格ごと翻訳。</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="talk" id="tabBtnTalk">🗣️ 会話翻訳</button>
+    <button class="tab-btn" data-tab="tag" id="tabBtnTag">🏷️ 値札翻訳</button>
+  </div>
+
+  <!-- ===== TALK PANEL ===== -->
+  <section class="panel active" id="panel-talk">
+
+    <div class="direction-row">
+      <span class="lang-pill ja" id="fromPill">日本語</span>
+      <button class="swap-btn" id="swapBtn" aria-label="翻訳方向を入れ替える">⇄</button>
+      <span class="lang-pill th" id="toPill">ภาษาไทย</span>
+    </div>
+
+    <div class="mic-wrap">
+      <button class="mic-btn" id="micBtn" aria-label="話す">🎙️</button>
+      <span class="mic-label" id="micLabel">タップして話す</span>
+    </div>
+
+    <div class="text-fallback">
+      <input type="text" id="textInput" placeholder="音声が使えない場合はここに入力…">
+      <button id="textSendBtn">翻訳</button>
+    </div>
+
+    <div class="status-line" id="talkStatus"></div>
+
+    <div class="tag-list" id="talkList"></div>
+    <div class="empty-state" id="talkEmpty">まだ会話がありません。マイクをタップするか、下のテキスト欄に入力してみましょう。</div>
+  </section>
+
+  <!-- ===== TAG PANEL ===== -->
+  <section class="panel" id="panel-tag">
+    <div class="cam-stage" id="camStage">
+      <div class="cam-hint" id="camHint">カメラを起動するか、写真を選んでください</div>
+    </div>
+    <div class="cam-controls">
+      <button class="cam-btn-secondary" id="camStartBtn">📷 カメラ起動</button>
+      <button class="cam-btn-primary" id="camShotBtn" disabled>この写真を翻訳</button>
+      <button class="cam-btn-secondary" id="camUploadBtn">🖼️ 画像を選ぶ</button>
+      <input type="file" id="camFileInput" accept="image/*">
+    </div>
+    <div class="status-line" id="tagStatus"></div>
+    <div class="tag-list" id="tagList"></div>
+    <div class="empty-state" id="tagEmpty">値札・メニュー・看板などタイ語の書かれた写真を撮ると、日本語訳が並びます。</div>
+  </section>
+
+</div>
+
+<script>
+const CLAUDE_MODEL = "claude-sonnet-4-6";
+
+/* ---------------- Tabs ---------------- */
+const tabBtns = document.querySelectorAll('.tab-btn');
+tabBtns.forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    tabBtns.forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* ---------------- Claude API helpers ---------------- */
+async function callClaude(messages){
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: CLAUDE_MODEL,
+      max_tokens: 1000,
+      messages
+    })
+  });
+  if(!res.ok) throw new Error("API error "+res.status);
+  const data = await res.json();
+  return data.content.filter(b=>b.type==="text").map(b=>b.text).join("\n").trim();
+}
+
+async function translateText(text, direction){
+  // direction: 'ja-th' or 'th-ja'
+  const prompt = direction === 'ja-th'
+    ? `次の日本語を、タイで実際に使われる自然な話し言葉のタイ語に翻訳してください。訳文のみを返してください（説明・ローマ字表記・引用符は不要）。\n\n日本語: ${text}`
+    : `Translate the following spoken Thai into natural, everyday Japanese. Return ONLY the Japanese translation, nothing else (no explanation, no quotes).\n\nไทย: ${text}`;
+  return await callClaude([{ role: "user", content: prompt }]);
+}
+
+/* ---------------- Talk panel logic ---------------- */
+let direction = 'ja-th'; // ja-th or th-ja
+const fromPill = document.getElementById('fromPill');
+const toPill = document.getElementById('toPill');
+const micBtn = document.getElementById('micBtn');
+const micLabel = document.getElementById('micLabel');
+const talkStatus = document.getElementById('talkStatus');
+const talkList = document.getElementById('talkList');
+const talkEmpty = document.getElementById('talkEmpty');
+const textInput = document.getElementById('textInput');
+const textSendBtn = document.getElementById('textSendBtn');
+const swapBtn = document.getElementById('swapBtn');
+
+function updateDirectionUI(){
+  if(direction === 'ja-th'){
+    fromPill.textContent = '日本語'; fromPill.className='lang-pill ja';
+    toPill.textContent = 'ภาษาไทย'; toPill.className='lang-pill th';
+    textInput.placeholder = '日本語を入力…';
+  } else {
+    fromPill.textContent = 'ภาษาไทย'; fromPill.className='lang-pill th';
+    toPill.textContent = '日本語'; toPill.className='lang-pill ja';
+    textInput.placeholder = 'พิมพ์ภาษาไทย…';
+  }
+}
+swapBtn.addEventListener('click', ()=>{
+  direction = direction === 'ja-th' ? 'th-ja' : 'ja-th';
+  updateDirectionUI();
+});
+updateDirectionUI();
+
+function setTalkStatus(msg, isError){
+  talkStatus.textContent = msg || '';
+  talkStatus.className = 'status-line' + (isError ? ' error' : '');
+}
+
+function renderTalkCard(originalText, translatedText, dir){
+  talkEmpty.style.display = 'none';
+  const card = document.createElement('div');
+  card.className = 'tag-card';
+  const origLangLabel = dir === 'ja-th' ? 'JA' : 'TH';
+  const mainLangClass = dir === 'ja-th' ? 'th' : 'jp';
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'});
+  card.innerHTML = `
+    <div class="tag-orig">
+      <span>[${origLangLabel}] ${escapeHtml(originalText)}</span>
+      <span class="tag-time">${timeStr}</span>
+    </div>
+    <div class="tag-main ${mainLangClass}">${escapeHtml(translatedText)}</div>
+    <div class="tag-actions">
+      <button class="speak-btn">🔊 読み上げ</button>
+    </div>
+  `;
+  card.querySelector('.speak-btn').addEventListener('click', ()=>{
+    speak(translatedText, dir === 'ja-th' ? 'th-TH' : 'ja-JP');
+  });
+  talkList.prepend(card);
+}
+
+function escapeHtml(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function speak(text, lang){
+  try{
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang;
+    window.speechSynthesis.speak(u);
+  }catch(e){ /* speech synthesis unavailable */ }
+}
+
+async function handleTranslate(text){
+  if(!text || !text.trim()) return;
+  setTalkStatus('翻訳中…');
+  try{
+    const translated = await translateText(text.trim(), direction);
+    renderTalkCard(text.trim(), translated, direction);
+    setTalkStatus('');
+  }catch(e){
+    setTalkStatus('翻訳に失敗しました。もう一度お試しください。', true);
+  }
+}
+
+textSendBtn.addEventListener('click', ()=>{
+  handleTranslate(textInput.value);
+  textInput.value = '';
+});
+textInput.addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter'){ handleTranslate(textInput.value); textInput.value=''; }
+});
+
+/* ---------------- Speech recognition ---------------- */
+const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let listening = false;
+
+if(SpeechRecognitionCtor){
+  recognition = new SpeechRecognitionCtor();
+  recognition.continuous = false;
+  recognition.interimResults = false;
+
+  recognition.onresult = (event)=>{
+    const transcript = event.results[0][0].transcript;
+    handleTranslate(transcript);
+  };
+  recognition.onerror = (event)=>{
+    setTalkStatus('音声認識でエラーが発生しました（マイク権限をご確認ください）。下のテキスト欄をご利用ください。', true);
+    stopListening();
+  };
+  recognition.onend = ()=>{ stopListening(); };
+} else {
+  setTalkStatus('この環境では音声入力がご利用いただけません。下のテキスト欄をご利用ください。', true);
+  micBtn.style.opacity = '0.5';
+}
+
+function startListening(){
+  if(!recognition) return;
+  recognition.lang = direction === 'ja-th' ? 'ja-JP' : 'th-TH';
+  try{
+    recognition.start();
+    listening = true;
+    micBtn.classList.add('listening');
+    micLabel.textContent = '聞いています…';
+    setTalkStatus('');
+  }catch(e){
+    setTalkStatus('マイクを開始できませんでした。', true);
+  }
+}
+function stopListening(){
+  listening = false;
+  micBtn.classList.remove('listening');
+  micLabel.textContent = 'タップして話す';
+}
+
+micBtn.addEventListener('click', ()=>{
+  if(!recognition){
+    setTalkStatus('この環境では音声入力がご利用いただけません。下のテキスト欄をご利用ください。', true);
+    return;
+  }
+  if(listening){
+    recognition.stop();
+  } else {
+    startListening();
+  }
+});
+
+/* ---------------- Camera / tag panel ---------------- */
+const camStage = document.getElementById('camStage');
+const camHint = document.getElementById('camHint');
+const camStartBtn = document.getElementById('camStartBtn');
+const camShotBtn = document.getElementById('camShotBtn');
+const camUploadBtn = document.getElementById('camUploadBtn');
+const camFileInput = document.getElementById('camFileInput');
+const tagStatus = document.getElementById('tagStatus');
+const tagList = document.getElementById('tagList');
+const tagEmpty = document.getElementById('tagEmpty');
+
+let videoEl = null;
+let mediaStream = null;
+
+function setTagStatus(html, isError){
+  tagStatus.innerHTML = html || '';
+  tagStatus.className = 'status-line' + (isError ? ' error' : '');
+}
+
+camStartBtn.addEventListener('click', async ()=>{
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    setTagStatus('この環境ではカメラが使えません。「画像を選ぶ」から写真を選択してください。', true);
+    return;
+  }
+  try{
+    mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    camStage.innerHTML = '';
+    videoEl = document.createElement('video');
+    videoEl.autoplay = true; videoEl.playsInline = true; videoEl.muted = true;
+    videoEl.srcObject = mediaStream;
+    camStage.appendChild(videoEl);
+    camShotBtn.disabled = false;
+    setTagStatus('');
+  }catch(e){
+    setTagStatus('カメラを起動できませんでした（権限をご確認ください）。「画像を選ぶ」から写真を選択してください。', true);
+  }
+});
+
+camUploadBtn.addEventListener('click', ()=> camFileInput.click());
+camFileInput.addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    stopCamera();
+    camStage.innerHTML = `<img src="${ev.target.result}" alt="選択した画像">`;
+    analyzeImage(ev.target.result.split(',')[1], file.type || 'image/jpeg');
+  };
+  reader.readAsDataURL(file);
+});
+
+function stopCamera(){
+  if(mediaStream){
+    mediaStream.getTracks().forEach(t=>t.stop());
+    mediaStream = null;
+  }
+  camShotBtn.disabled = true;
+}
+
+camShotBtn.addEventListener('click', ()=>{
+  if(!videoEl) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = videoEl.videoWidth;
+  canvas.height = videoEl.videoHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(videoEl, 0, 0);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+  stopCamera();
+  camStage.innerHTML = `<img src="${dataUrl}" alt="撮影した写真">`;
+  analyzeImage(dataUrl.split(',')[1], 'image/jpeg');
+});
+
+async function analyzeImage(base64, mediaType){
+  setTagStatus('<span class="spinner"></span>タイ語を読み取っています…');
+  const prompt = `この写真はタイで撮影された値札・メニュー・看板の可能性があります。写っているタイ語のテキストをすべて見つけ、それぞれ日本語に翻訳してください。価格（฿やบาทなどの数字）が写っていれば price フィールドに入れてください（無ければ空文字）。
+必ず、余計な説明やMarkdownの \`\`\` を付けず、次の形式の有効なJSONのみを返してください:
+{"items":[{"thai":"元のタイ語","japanese":"日本語訳","price":"価格または空文字"}]}
+タイ語のテキストが見当たらない場合は {"items":[]} を返してください。`;
+
+  try{
+    const raw = await callClaude([{
+      role: "user",
+      content: [
+        { type: "image", source: { type: "base64", media_type: mediaType, data: base64 } },
+        { type: "text", text: prompt }
+      ]
+    }]);
+    const cleaned = raw.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(cleaned);
+    renderTagResults(parsed.items || []);
+    setTagStatus('');
+  }catch(e){
+    setTagStatus('読み取りに失敗しました。明るい場所で、文字が大きく写るように撮り直してみてください。', true);
+  }
+}
+
+function renderTagResults(items){
+  if(items.length === 0){
+    setTagStatus('タイ語のテキストが見つかりませんでした。もう少し近づいて撮ってみてください。', true);
+    return;
+  }
+  tagEmpty.style.display = 'none';
+  items.forEach(item=>{
+    const card = document.createElement('div');
+    card.className = 'tag-card';
+    card.innerHTML = `
+      <div class="tag-orig">
+        <span class="tag-orig-text" style="font-family:var(--font-th-b);font-size:14px;color:var(--muted)">${escapeHtml(item.thai||'')}</span>
+      </div>
+      <div class="tag-main jp">${escapeHtml(item.japanese||'')}</div>
+      ${item.price ? `<span class="price-badge">${escapeHtml(item.price)}</span>` : ''}
+    `;
+    tagList.prepend(card);
+  });
+}
+
+</script>
+</body>
+</html>
