@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>たびタグ | 日本語 ⇄ タイ語</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.4/dist/tesseract.min.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Noto+Serif+Thai:wght@500;700&family=Noto+Sans+Thai:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
 
@@ -37,7 +38,6 @@ body{
 }
 .app{max-width:520px;margin:0 auto;padding:20px 16px 56px;}
 
-/* ---------- Header ---------- */
 .hero{padding:18px 4px 22px;border-bottom:1px solid var(--border);margin-bottom:18px;}
 .hero-eyebrow{
   font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;color:var(--jade);
@@ -51,7 +51,6 @@ body{
 .hero h1 .th{font-family:var(--font-th-d);color:var(--gold);font-size:26px;margin-left:8px;}
 .hero p{margin:0;color:var(--muted);font-size:13px;line-height:1.6;}
 
-/* ---------- Tabs ---------- */
 .tabs{display:flex;gap:8px;margin-bottom:20px;}
 .tab-btn{
   flex:1;padding:12px 10px;background:var(--surface);border:1px solid var(--border);
@@ -67,7 +66,6 @@ body{
 .panel.active{display:block;animation:fade .25s ease;}
 @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
 
-/* ---------- Talk panel ---------- */
 .direction-row{
   display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:22px;
   background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;
@@ -121,7 +119,6 @@ body{
 .status-line{font-size:12px;color:var(--muted);text-align:center;min-height:16px;margin:-12px 0 18px;font-family:var(--font-mono);}
 .status-line.error{color:var(--coral);}
 
-/* ---------- Tag card (signature element) ---------- */
 .tag-list{display:flex;flex-direction:column;gap:16px;}
 .tag-card{
   position:relative;background:var(--surface);border:1px solid var(--border);
@@ -158,7 +155,6 @@ body{
   border:1px dashed var(--border);border-radius:12px;
 }
 
-/* ---------- Camera panel ---------- */
 .cam-stage{
   position:relative;width:100%;aspect-ratio:3/4;background:#000;border-radius:14px;
   overflow:hidden;border:1px solid var(--border);margin-bottom:14px;
@@ -168,9 +164,9 @@ body{
   position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   color:var(--muted);font-size:13px;text-align:center;padding:20px;
 }
-.cam-controls{display:flex;gap:10px;margin-bottom:20px;}
+.cam-controls{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
 .cam-btn-primary{
-  flex:1;background:var(--gold);color:#241a08;border:none;border-radius:10px;
+  flex:1;min-width:120px;background:var(--gold);color:#241a08;border:none;border-radius:10px;
   padding:13px;font-weight:700;font-size:14px;cursor:pointer;font-family:var(--font-jp-b);
 }
 .cam-btn-secondary{
@@ -180,6 +176,8 @@ body{
 .cam-btn-primary:disabled{opacity:.5;cursor:not-allowed;}
 .cam-btn-primary:focus-visible, .cam-btn-secondary:focus-visible{outline:2px solid var(--jade);}
 input[type=file]{display:none;}
+
+.note-line{font-size:11px;color:var(--muted);text-align:center;margin-bottom:18px;line-height:1.6;}
 
 .price-badge{
   display:inline-block;margin-top:8px;font-family:var(--font-mono);font-size:13px;
@@ -244,6 +242,7 @@ input[type=file]{display:none;}
       <button class="cam-btn-secondary" id="camUploadBtn">🖼️ 画像を選ぶ</button>
       <input type="file" id="camFileInput" accept="image/*">
     </div>
+    <div class="note-line">文字が大きく・まっすぐ・明るく写っているほど読み取り精度が上がります</div>
     <div class="status-line" id="tagStatus"></div>
     <div class="tag-list" id="tagList"></div>
     <div class="empty-state" id="tagEmpty">値札・メニュー・看板などタイ語の書かれた写真を撮ると、日本語訳が並びます。</div>
@@ -252,8 +251,6 @@ input[type=file]{display:none;}
 </div>
 
 <script>
-const CLAUDE_MODEL = "claude-sonnet-4-6";
-
 /* ---------------- Tabs ---------------- */
 const tabBtns = document.querySelectorAll('.tab-btn');
 tabBtns.forEach(btn=>{
@@ -265,32 +262,20 @@ tabBtns.forEach(btn=>{
   });
 });
 
-/* ---------------- Claude API helpers ---------------- */
-async function callClaude(messages){
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: CLAUDE_MODEL,
-      max_tokens: 1000,
-      messages
-    })
-  });
-  if(!res.ok) throw new Error("API error "+res.status);
-  const data = await res.json();
-  return data.content.filter(b=>b.type==="text").map(b=>b.text).join("\n").trim();
-}
-
+/* ---------------- Free translation (MyMemory, no key required) ---------------- */
 async function translateText(text, direction){
-  // direction: 'ja-th' or 'th-ja'
-  const prompt = direction === 'ja-th'
-    ? `次の日本語を、タイで実際に使われる自然な話し言葉のタイ語に翻訳してください。訳文のみを返してください（説明・ローマ字表記・引用符は不要）。\n\n日本語: ${text}`
-    : `Translate the following spoken Thai into natural, everyday Japanese. Return ONLY the Japanese translation, nothing else (no explanation, no quotes).\n\nไทย: ${text}`;
-  return await callClaude([{ role: "user", content: prompt }]);
+  const langpair = direction === 'ja-th' ? 'ja|th' : 'th|ja';
+  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${langpair}`;
+  const res = await fetch(url);
+  if(!res.ok) throw new Error('translate api error');
+  const data = await res.json();
+  const translated = data && data.responseData && data.responseData.translatedText;
+  if(!translated) throw new Error('no translation returned');
+  return translated;
 }
 
 /* ---------------- Talk panel logic ---------------- */
-let direction = 'ja-th'; // ja-th or th-ja
+let direction = 'ja-th';
 const fromPill = document.getElementById('fromPill');
 const toPill = document.getElementById('toPill');
 const micBtn = document.getElementById('micBtn');
@@ -360,7 +345,7 @@ function speak(text, lang){
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang;
     window.speechSynthesis.speak(u);
-  }catch(e){ /* speech synthesis unavailable */ }
+  }catch(e){}
 }
 
 async function handleTranslate(text){
@@ -371,7 +356,7 @@ async function handleTranslate(text){
     renderTalkCard(text.trim(), translated, direction);
     setTalkStatus('');
   }catch(e){
-    setTalkStatus('翻訳に失敗しました。もう一度お試しください。', true);
+    setTalkStatus('翻訳に失敗しました。回線を確認してもう一度お試しください。', true);
   }
 }
 
@@ -438,9 +423,8 @@ micBtn.addEventListener('click', ()=>{
   }
 });
 
-/* ---------------- Camera / tag panel ---------------- */
+/* ---------------- Camera / tag panel (client-side OCR, no server needed) ---------------- */
 const camStage = document.getElementById('camStage');
-const camHint = document.getElementById('camHint');
 const camStartBtn = document.getElementById('camStartBtn');
 const camShotBtn = document.getElementById('camShotBtn');
 const camUploadBtn = document.getElementById('camUploadBtn');
@@ -484,7 +468,7 @@ camFileInput.addEventListener('change', (e)=>{
   reader.onload = (ev)=>{
     stopCamera();
     camStage.innerHTML = `<img src="${ev.target.result}" alt="選択した画像">`;
-    analyzeImage(ev.target.result.split(',')[1], file.type || 'image/jpeg');
+    analyzeImage(ev.target.result);
   };
   reader.readAsDataURL(file);
 });
@@ -504,30 +488,34 @@ camShotBtn.addEventListener('click', ()=>{
   canvas.height = videoEl.videoHeight;
   const ctx = canvas.getContext('2d');
   ctx.drawImage(videoEl, 0, 0);
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
   stopCamera();
   camStage.innerHTML = `<img src="${dataUrl}" alt="撮影した写真">`;
-  analyzeImage(dataUrl.split(',')[1], 'image/jpeg');
+  analyzeImage(dataUrl);
 });
 
-async function analyzeImage(base64, mediaType){
-  setTagStatus('<span class="spinner"></span>タイ語を読み取っています…');
-  const prompt = `この写真はタイで撮影された値札・メニュー・看板の可能性があります。写っているタイ語のテキストをすべて見つけ、それぞれ日本語に翻訳してください。価格（฿やบาทなどの数字）が写っていれば price フィールドに入れてください（無ければ空文字）。
-必ず、余計な説明やMarkdownの \`\`\` を付けず、次の形式の有効なJSONのみを返してください:
-{"items":[{"thai":"元のタイ語","japanese":"日本語訳","price":"価格または空文字"}]}
-タイ語のテキストが見当たらない場合は {"items":[]} を返してください。`;
+function extractPrice(line){
+  const match = line.match(/([0-9๐-๙][0-9๐-๙,.]*)\s*(฿|บาท|บ\.|THB)/i);
+  return match ? match[0].trim() : '';
+}
 
+async function analyzeImage(dataUrl){
+  setTagStatus('<span class="spinner"></span>タイ語を読み取っています…（初回は少し時間がかかります）');
   try{
-    const raw = await callClaude([{
-      role: "user",
-      content: [
-        { type: "image", source: { type: "base64", media_type: mediaType, data: base64 } },
-        { type: "text", text: prompt }
-      ]
-    }]);
-    const cleaned = raw.replace(/```json|```/g, '').trim();
-    const parsed = JSON.parse(cleaned);
-    renderTagResults(parsed.items || []);
+    const { data: { text } } = await Tesseract.recognize(dataUrl, 'tha+eng', { logger: () => {} });
+    const lines = text.split('\n').map(l=>l.trim()).filter(l=>l.length > 1);
+    if(lines.length === 0){
+      setTagStatus('タイ語のテキストが見つかりませんでした。もう少し近づいて、明るい場所で撮ってみてください。', true);
+      return;
+    }
+    setTagStatus('<span class="spinner"></span>日本語に翻訳しています…');
+    const items = [];
+    for(const line of lines){
+      let translated = '(翻訳失敗)';
+      try{ translated = await translateText(line, 'th-ja'); }catch(e){}
+      items.push({ thai: line, japanese: translated, price: extractPrice(line) });
+    }
+    renderTagResults(items);
     setTagStatus('');
   }catch(e){
     setTagStatus('読み取りに失敗しました。明るい場所で、文字が大きく写るように撮り直してみてください。', true);
@@ -535,10 +523,6 @@ async function analyzeImage(base64, mediaType){
 }
 
 function renderTagResults(items){
-  if(items.length === 0){
-    setTagStatus('タイ語のテキストが見つかりませんでした。もう少し近づいて撮ってみてください。', true);
-    return;
-  }
   tagEmpty.style.display = 'none';
   items.forEach(item=>{
     const card = document.createElement('div');
@@ -553,7 +537,6 @@ function renderTagResults(items){
     tagList.prepend(card);
   });
 }
-
 </script>
 </body>
 </html>
