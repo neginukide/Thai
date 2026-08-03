@@ -156,6 +156,11 @@ body{
 .tag-main.jp{font-family:var(--font-jp-d);}
 .tag-main.th{font-family:var(--font-th-d);color:var(--gold);}
 .tag-main.ms{font-family:var(--font-jp-b);color:var(--gold);}
+.kana-line{
+  font-size:13px;color:var(--jade);margin-top:6px;font-family:var(--font-jp-b);
+  line-height:1.5;
+}
+.kana-line .kana-label{font-size:10px;color:var(--muted);font-family:var(--font-mono);margin-right:6px;}
 .tag-actions{display:flex;gap:10px;margin-top:10px;}
 .tag-actions button{
   background:none;border:1px solid var(--border);color:var(--muted);border-radius:6px;
@@ -178,6 +183,17 @@ body{
   position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   color:var(--muted);font-size:13px;text-align:center;padding:20px;
 }
+#liveOverlay{
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+}
+.live-indicator{
+  position:absolute;top:10px;left:10px;background:rgba(226,114,91,0.9);color:#fff;
+  font-size:11px;font-family:var(--font-mono);padding:4px 10px;border-radius:12px;
+  display:none;align-items:center;gap:6px;
+}
+.live-indicator.on{display:flex;}
+.live-indicator .rec-dot{width:7px;height:7px;border-radius:50%;background:#fff;animation:blink 1s infinite;}
+@keyframes blink{50%{opacity:.2;}}
 .cam-controls{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
 .cam-btn-primary{
   flex:1;min-width:120px;background:var(--gold);color:#241a08;border:none;border-radius:10px;
@@ -187,8 +203,14 @@ body{
   background:var(--surface-2);color:var(--text);border:1px solid var(--border);
   border-radius:10px;padding:13px 16px;font-size:14px;cursor:pointer;font-family:var(--font-jp-b);
 }
-.cam-btn-primary:disabled{opacity:.5;cursor:not-allowed;}
-.cam-btn-primary:focus-visible, .cam-btn-secondary:focus-visible{outline:2px solid var(--jade);}
+.cam-btn-live{
+  flex-basis:100%;background:var(--surface-2);color:var(--coral);border:1px solid var(--coral);
+  border-radius:10px;padding:13px 16px;font-size:14px;font-weight:700;cursor:pointer;
+  font-family:var(--font-jp-b);
+}
+.cam-btn-live.on{background:var(--coral);color:#fff;}
+.cam-btn-primary:disabled, .cam-btn-live:disabled{opacity:.5;cursor:not-allowed;}
+.cam-btn-primary:focus-visible, .cam-btn-secondary:focus-visible, .cam-btn-live:focus-visible{outline:2px solid var(--jade);}
 input[type=file]{display:none;}
 
 .note-line{font-size:11px;color:var(--muted);text-align:center;margin-bottom:18px;line-height:1.6;}
@@ -260,9 +282,10 @@ input[type=file]{display:none;}
       <button class="cam-btn-secondary" id="camStartBtn">📷 カメラ起動</button>
       <button class="cam-btn-primary" id="camShotBtn" disabled>この写真を翻訳</button>
       <button class="cam-btn-secondary" id="camUploadBtn">🖼️ 画像を選ぶ</button>
+      <button class="cam-btn-live" id="liveBtn" disabled>🔴 ライブ翻訳（かざして自動翻訳）</button>
       <input type="file" id="camFileInput" accept="image/*">
     </div>
-    <div class="note-line">文字が大きく・まっすぐ・明るく写っているほど読み取り精度が上がります</div>
+    <div class="note-line">ライブ翻訳は数秒おきに画面内の文字を読み取って重ねて表示します。文字が大きく・まっすぐ・明るく写っているほど精度が上がります</div>
     <div class="status-line" id="tagStatus"></div>
     <div class="tag-list" id="tagList"></div>
     <div class="empty-state" id="tagEmpty">値札・メニュー・看板などの現地語の写真を撮ると、日本語訳が並びます。</div>
@@ -276,8 +299,116 @@ const LANGS = {
   th: { code:'th', label:'ภาษาไทย', jpLabel:'タイ語', speechLang:'th-TH', tesseract:'tha', pillClass:'th' },
   ms: { code:'ms', label:'Bahasa Melayu', jpLabel:'マレー語', speechLang:'ms-MY', tesseract:'msa', pillClass:'ms' }
 };
-let currentLang = 'th'; // 'th' or 'ms'
-let swapped = false;    // false = 日本語→現地語, true = 現地語→日本語
+let currentLang = 'th';
+let swapped = false;
+
+/* ---------------- Katakana transliteration (approximate) ---------------- */
+const THAI_CONS = {'ก':'k','ข':'kh','ฃ':'kh','ค':'kh','ฅ':'kh','ฆ':'kh','ง':'ng','จ':'ch','ฉ':'ch','ช':'ch','ซ':'s','ฌ':'ch','ญ':'y','ฎ':'d','ฏ':'t','ฐ':'th','ฑ':'th','ฒ':'th','ณ':'n','ด':'d','ต':'t','ถ':'th','ท':'th','ธ':'th','น':'n','บ':'b','ป':'p','ผ':'ph','ฝ':'f','พ':'ph','ฟ':'f','ภ':'ph','ม':'m','ย':'y','ร':'r','ล':'l','ว':'w','ศ':'s','ษ':'s','ส':'s','ห':'h','ฬ':'l','อ':'','ฮ':'h'};
+const THAI_VOWEL_AFTER = {'ะ':'a','ั':'a','า':'aa','ิ':'i','ี':'ii','ึ':'u','ื':'u','ุ':'u','ู':'uu','ำ':'am','็':''};
+const THAI_VOWEL_BEFORE = {'เ':'e','แ':'ae','โ':'o','ใ':'ai','ไ':'ai'};
+const THAI_SKIP = new Set(['่','้','๊','๋','์','ๆ','ฯ']);
+
+function thaiToRomaji(text){
+  let out = '';
+  let pendingVowel = '';
+  for(const ch of text){
+    if(THAI_SKIP.has(ch)) continue;
+    if(THAI_VOWEL_BEFORE[ch] !== undefined){ pendingVowel = THAI_VOWEL_BEFORE[ch]; continue; }
+    if(THAI_CONS[ch] !== undefined){
+      out += ' ' + THAI_CONS[ch];
+      if(pendingVowel){ out += pendingVowel; pendingVowel=''; }
+      continue;
+    }
+    if(THAI_VOWEL_AFTER[ch] !== undefined){ out += THAI_VOWEL_AFTER[ch]; continue; }
+    if(/[0-9๐-๙\s]/.test(ch)){ out += ch === ' ' ? '  ' : ch; continue; }
+  }
+  // consonant with no vowel following gets implicit 'a' (rough heuristic)
+  return out.replace(/([kgsztdnhbpmyrlwf]h?)(?=\s|$)/g, (m, c, off, str)=>{
+    // final consonant approximations
+    if(/^(n|m|ng)$/.test(c)) return 'n';
+    return c;
+  }).trim();
+}
+
+const KANA_ROWS = {
+  '':  {a:'ア',i:'イ',u:'ウ',e:'エ',o:'オ'},
+  k:  {a:'カ',i:'キ',u:'ク',e:'ケ',o:'コ'},
+  g:  {a:'ガ',i:'ギ',u:'グ',e:'ゲ',o:'ゴ'},
+  s:  {a:'サ',i:'シ',u:'ス',e:'セ',o:'ソ'},
+  z:  {a:'ザ',i:'ジ',u:'ズ',e:'ゼ',o:'ゾ'},
+  j:  {a:'ジャ',i:'ジ',u:'ジュ',e:'ジェ',o:'ジョ'},
+  t:  {a:'タ',i:'ティ',u:'トゥ',e:'テ',o:'ト'},
+  d:  {a:'ダ',i:'ディ',u:'ドゥ',e:'デ',o:'ド'},
+  c:  {a:'チャ',i:'チ',u:'チュ',e:'チェ',o:'チョ'},
+  n:  {a:'ナ',i:'ニ',u:'ヌ',e:'ネ',o:'ノ'},
+  h:  {a:'ハ',i:'ヒ',u:'フ',e:'ヘ',o:'ホ'},
+  f:  {a:'ファ',i:'フィ',u:'フ',e:'フェ',o:'フォ'},
+  b:  {a:'バ',i:'ビ',u:'ブ',e:'ベ',o:'ボ'},
+  p:  {a:'パ',i:'ピ',u:'プ',e:'ペ',o:'ポ'},
+  m:  {a:'マ',i:'ミ',u:'ム',e:'メ',o:'モ'},
+  y:  {a:'ヤ',i:'イ',u:'ユ',e:'イェ',o:'ヨ'},
+  r:  {a:'ラ',i:'リ',u:'ル',e:'レ',o:'ロ'},
+  l:  {a:'ラ',i:'リ',u:'ル',e:'レ',o:'ロ'},
+  w:  {a:'ワ',i:'ウィ',u:'ウ',e:'ウェ',o:'ウォ'},
+  v:  {a:'ヴァ',i:'ヴィ',u:'ヴ',e:'ヴェ',o:'ヴォ'},
+  q:  {a:'カ',i:'キ',u:'ク',e:'ケ',o:'コ'},
+  x:  {a:'クサ',i:'クシ',u:'クス',e:'クセ',o:'クソ'}
+};
+const KANA_FINAL = {n:'ン',m:'ン',ng:'ン',k:'ク',t:'ット',p:'ップ',d:'ッド',b:'ブ',g:'グ',s:'ス',r:'ル',l:'ル',f:'フ',h:'',y:'イ',w:'ウ',c:'',j:''};
+
+function romajiToKatakana(input){
+  const words = input.toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).filter(Boolean);
+  const results = [];
+  for(const word of words){
+    let i = 0, kana = '';
+    while(i < word.length){
+      // consonant cluster (with aspirated h)
+      let cons = '';
+      let m = word.slice(i).match(/^(ng|kh|th|ph|ch|sh|sy|ny|gh|bh|dh)/);
+      if(m){
+        cons = m[1];
+        i += cons.length;
+        if(cons==='kh')cons='k'; if(cons==='th')cons='t'; if(cons==='ph')cons='p';
+        if(cons==='ch')cons='c'; if(cons==='sh'||cons==='sy')cons='s'; if(cons==='ny')cons='n';
+        if(cons==='gh')cons='g'; if(cons==='bh')cons='b'; if(cons==='dh')cons='d';
+        if(cons==='ng'){ kana += 'ン'; cons='g'; }
+      } else if(/[bcdfghjklmnpqrstvwxyz]/.test(word[i])){
+        cons = word[i]; i++;
+      }
+      // vowel
+      let vowel = '';
+      m = word.slice(i).match(/^(aa|ii|uu|ee|oo|ae|ai|au|ao|ue|oe|ea|ia|ua)/);
+      if(m){ vowel = m[1]; i += vowel.length; }
+      else if(/[aiueo]/.test(word[i]||'')){ vowel = word[i]; i++; }
+
+      if(vowel){
+        const row = KANA_ROWS[cons] || KANA_ROWS[''];
+        if(vowel==='ai'){ kana += row['a'] + 'イ'; }
+        else if(vowel==='au'||vowel==='ao'){ kana += row['a'] + 'オ'; }
+        else if(vowel==='ae'){ kana += row['e'] + 'ー'; }
+        else if(vowel==='ue'||vowel==='oe'){ kana += row['u'] + 'ー'; }
+        else if(vowel==='ea'||vowel==='ia'){ kana += row['i'] + 'ア'; }
+        else if(vowel==='ua'){ kana += row['u'] + 'ア'; }
+        else if(vowel.length===2){ kana += row[vowel[0]] + 'ー'; }
+        else { kana += row[vowel]; }
+      } else if(cons){
+        kana += KANA_FINAL[cons] !== undefined ? KANA_FINAL[cons] : '';
+      } else {
+        i++;
+      }
+    }
+    if(kana) results.push(kana);
+  }
+  return results.join('・');
+}
+
+function toKatakana(text, langCode){
+  try{
+    if(langCode === 'th') return romajiToKatakana(thaiToRomaji(text));
+    if(langCode === 'ms') return romajiToKatakana(text);
+  }catch(e){}
+  return '';
+}
 
 /* ---------------- Tabs ---------------- */
 const tabBtns = document.querySelectorAll('.tab-btn');
@@ -287,10 +418,11 @@ tabBtns.forEach(btn=>{
     document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
     btn.classList.add('active');
     document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab !== 'tag') stopLive();
   });
 });
 
-/* ---------------- Language switch (shared by both tabs) ---------------- */
+/* ---------------- Language switch ---------------- */
 const langSwitchBtns = document.querySelectorAll('.lang-switch-btn');
 langSwitchBtns.forEach(btn=>{
   btn.addEventListener('click', ()=>{
@@ -298,22 +430,26 @@ langSwitchBtns.forEach(btn=>{
     btn.classList.add('active');
     currentLang = btn.dataset.lang;
     updateDirectionUI();
+    stopLive();
   });
 });
 
-/* ---------------- Free translation (MyMemory, no key required) ---------------- */
+/* ---------------- Free translation (MyMemory) ---------------- */
+const translateCache = new Map();
 async function translateText(text, fromLang, toLang){
-  const langpair = `${fromLang}|${toLang}`;
-  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${langpair}`;
+  const key = `${fromLang}|${toLang}|${text}`;
+  if(translateCache.has(key)) return translateCache.get(key);
+  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${fromLang}|${toLang}`;
   const res = await fetch(url);
   if(!res.ok) throw new Error('translate api error');
   const data = await res.json();
   const translated = data && data.responseData && data.responseData.translatedText;
   if(!translated) throw new Error('no translation returned');
+  translateCache.set(key, translated);
   return translated;
 }
 
-/* ---------------- Talk panel logic ---------------- */
+/* ---------------- Talk panel ---------------- */
 const fromPill = document.getElementById('fromPill');
 const toPill = document.getElementById('toPill');
 const micBtn = document.getElementById('micBtn');
@@ -333,10 +469,7 @@ function updateDirectionUI(){
   localPill.textContent = lang.label; localPill.className = 'lang-pill ' + lang.pillClass;
   textInput.placeholder = swapped ? `${lang.jpLabel}を入力…` : '日本語を入力…';
 }
-swapBtn.addEventListener('click', ()=>{
-  swapped = !swapped;
-  updateDirectionUI();
-});
+swapBtn.addEventListener('click', ()=>{ swapped = !swapped; updateDirectionUI(); });
 updateDirectionUI();
 
 function setTalkStatus(msg, isError){
@@ -348,16 +481,18 @@ function renderTalkCard(originalText, translatedText, lang, wasSwapped){
   talkEmpty.style.display = 'none';
   const card = document.createElement('div');
   card.className = 'tag-card';
-  const origLangLabel = wasSwapped ? lang.jpLabel.slice(0,2).toUpperCase() : 'JA';
+  const origLangLabel = wasSwapped ? 'TH/MS' : 'JA';
   const mainLangClass = wasSwapped ? 'jp' : lang.pillClass;
   const now = new Date();
   const timeStr = now.toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'});
+  const kana = wasSwapped ? '' : toKatakana(translatedText, lang.code);
   card.innerHTML = `
     <div class="tag-orig">
       <span>[${origLangLabel}] ${escapeHtml(originalText)}</span>
       <span class="tag-time">${timeStr}</span>
     </div>
     <div class="tag-main ${mainLangClass}">${escapeHtml(translatedText)}</div>
+    ${kana ? `<div class="kana-line"><span class="kana-label">よみ(参考)</span>${escapeHtml(kana)}</div>` : ''}
     <div class="tag-actions">
       <button class="speak-btn">🔊 読み上げ</button>
     </div>
@@ -398,10 +533,7 @@ async function handleTranslate(text){
   }
 }
 
-textSendBtn.addEventListener('click', ()=>{
-  handleTranslate(textInput.value);
-  textInput.value = '';
-});
+textSendBtn.addEventListener('click', ()=>{ handleTranslate(textInput.value); textInput.value=''; });
 textInput.addEventListener('keydown', (e)=>{
   if(e.key === 'Enter'){ handleTranslate(textInput.value); textInput.value=''; }
 });
@@ -415,12 +547,8 @@ if(SpeechRecognitionCtor){
   recognition = new SpeechRecognitionCtor();
   recognition.continuous = false;
   recognition.interimResults = false;
-
-  recognition.onresult = (event)=>{
-    const transcript = event.results[0][0].transcript;
-    handleTranslate(transcript);
-  };
-  recognition.onerror = (event)=>{
+  recognition.onresult = (event)=>{ handleTranslate(event.results[0][0].transcript); };
+  recognition.onerror = ()=>{
     setTalkStatus('音声を認識できませんでした。入力欄をタップしてキーボードのマイク🎤をお試しください。', true);
     stopListening();
   };
@@ -439,9 +567,7 @@ function startListening(){
     micBtn.classList.add('listening');
     micLabel.textContent = '聞いています…';
     setTalkStatus('');
-  }catch(e){
-    setTalkStatus('マイクを開始できませんでした。', true);
-  }
+  }catch(e){ setTalkStatus('マイクを開始できませんでした。', true); }
 }
 function stopListening(){
   listening = false;
@@ -454,29 +580,40 @@ micBtn.addEventListener('click', ()=>{
     setTalkStatus('この環境では音声入力がご利用いただけません。下のテキスト欄をご利用ください。', true);
     return;
   }
-  if(listening){
-    recognition.stop();
-  } else {
-    startListening();
-  }
+  if(listening){ recognition.stop(); } else { startListening(); }
 });
 
-/* ---------------- Camera / tag panel (client-side OCR, no server needed) ---------------- */
+/* ---------------- Camera / tag panel ---------------- */
 const camStage = document.getElementById('camStage');
 const camStartBtn = document.getElementById('camStartBtn');
 const camShotBtn = document.getElementById('camShotBtn');
 const camUploadBtn = document.getElementById('camUploadBtn');
 const camFileInput = document.getElementById('camFileInput');
+const liveBtn = document.getElementById('liveBtn');
 const tagStatus = document.getElementById('tagStatus');
 const tagList = document.getElementById('tagList');
 const tagEmpty = document.getElementById('tagEmpty');
 
 let videoEl = null;
 let mediaStream = null;
+let overlayEl = null;
+let liveIndicator = null;
 
 function setTagStatus(html, isError){
   tagStatus.innerHTML = html || '';
   tagStatus.className = 'status-line' + (isError ? ' error' : '');
+}
+
+/* ---- Tesseract worker (reused) ---- */
+let ocrWorker = null;
+let ocrWorkerLang = null;
+async function getOcrWorker(){
+  const wanted = LANGS[currentLang].tesseract + '+eng';
+  if(ocrWorker && ocrWorkerLang === wanted) return ocrWorker;
+  if(ocrWorker){ try{ await ocrWorker.terminate(); }catch(e){} ocrWorker = null; }
+  ocrWorker = await Tesseract.createWorker(wanted);
+  ocrWorkerLang = wanted;
+  return ocrWorker;
 }
 
 camStartBtn.addEventListener('click', async ()=>{
@@ -491,7 +628,15 @@ camStartBtn.addEventListener('click', async ()=>{
     videoEl.autoplay = true; videoEl.playsInline = true; videoEl.muted = true;
     videoEl.srcObject = mediaStream;
     camStage.appendChild(videoEl);
+    overlayEl = document.createElement('canvas');
+    overlayEl.id = 'liveOverlay';
+    camStage.appendChild(overlayEl);
+    liveIndicator = document.createElement('div');
+    liveIndicator.className = 'live-indicator';
+    liveIndicator.innerHTML = '<span class="rec-dot"></span>LIVE';
+    camStage.appendChild(liveIndicator);
     camShotBtn.disabled = false;
+    liveBtn.disabled = false;
     setTagStatus('');
   }catch(e){
     setTagStatus('カメラを起動できませんでした（権限をご確認ください）。「画像を選ぶ」から写真を選択してください。', true);
@@ -512,20 +657,23 @@ camFileInput.addEventListener('change', (e)=>{
 });
 
 function stopCamera(){
+  stopLive();
   if(mediaStream){
     mediaStream.getTracks().forEach(t=>t.stop());
     mediaStream = null;
   }
+  videoEl = null;
   camShotBtn.disabled = true;
+  liveBtn.disabled = true;
 }
 
 camShotBtn.addEventListener('click', ()=>{
   if(!videoEl) return;
+  stopLive();
   const canvas = document.createElement('canvas');
   canvas.width = videoEl.videoWidth;
   canvas.height = videoEl.videoHeight;
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(videoEl, 0, 0);
+  canvas.getContext('2d').drawImage(videoEl, 0, 0);
   const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
   stopCamera();
   camStage.innerHTML = `<img src="${dataUrl}" alt="撮影した写真">`;
@@ -541,7 +689,8 @@ async function analyzeImage(dataUrl){
   const lang = LANGS[currentLang];
   setTagStatus('<span class="spinner"></span>' + lang.jpLabel + 'を読み取っています…（初回は少し時間がかかります）');
   try{
-    const { data: { text } } = await Tesseract.recognize(dataUrl, lang.tesseract + '+eng', { logger: () => {} });
+    const worker = await getOcrWorker();
+    const { data: { text } } = await worker.recognize(dataUrl);
     const lines = text.split('\n').map(l=>l.trim()).filter(l=>l.length > 1);
     if(lines.length === 0){
       setTagStatus('テキストが見つかりませんでした。もう少し近づいて、明るい場所で撮ってみてください。', true);
@@ -576,6 +725,118 @@ function renderTagResults(items, lang){
     `;
     tagList.prepend(card);
   });
+}
+
+/* ---------------- LIVE mode (Google Lens style overlay) ---------------- */
+let liveActive = false;
+let liveBusy = false;
+
+liveBtn.addEventListener('click', ()=>{
+  if(liveActive){ stopLive(); } else { startLive(); }
+});
+
+function startLive(){
+  if(!videoEl) return;
+  liveActive = true;
+  liveBtn.classList.add('on');
+  liveBtn.textContent = '⏹ ライブ翻訳を停止';
+  if(liveIndicator) liveIndicator.classList.add('on');
+  setTagStatus('<span class="spinner"></span>ライブ翻訳を開始しています…（初回は読み取りデータの取得に時間がかかります）');
+  liveLoop();
+}
+
+function stopLive(){
+  liveActive = false;
+  liveBtn.classList.remove('on');
+  liveBtn.textContent = '🔴 ライブ翻訳（かざして自動翻訳）';
+  if(liveIndicator) liveIndicator.classList.remove('on');
+  if(overlayEl){
+    const ctx = overlayEl.getContext('2d');
+    ctx && ctx.clearRect(0, 0, overlayEl.width, overlayEl.height);
+  }
+}
+
+async function liveLoop(){
+  if(liveBusy) return;
+  liveBusy = true;
+  const capCanvas = document.createElement('canvas');
+  try{
+    const worker = await getOcrWorker();
+    while(liveActive && videoEl && videoEl.videoWidth > 0){
+      // capture downscaled frame for speed
+      const scale = Math.min(1, 640 / videoEl.videoWidth);
+      capCanvas.width = Math.round(videoEl.videoWidth * scale);
+      capCanvas.height = Math.round(videoEl.videoHeight * scale);
+      capCanvas.getContext('2d').drawImage(videoEl, 0, 0, capCanvas.width, capCanvas.height);
+
+      let result = null;
+      try{ result = await worker.recognize(capCanvas); }catch(e){}
+      if(!liveActive) break;
+
+      const found = [];
+      if(result && result.data && result.data.lines){
+        for(const line of result.data.lines){
+          const t = (line.text || '').trim();
+          if(t.length < 2 || line.confidence < 45) continue;
+          let ja = translateCache.get(`${currentLang}|ja|${t}`);
+          if(ja === undefined){
+            try{ ja = await translateText(t, currentLang, 'ja'); }catch(e){ ja = null; }
+          }
+          if(ja) found.push({ bbox: line.bbox, ja });
+          if(!liveActive) break;
+        }
+      }
+      if(!liveActive) break;
+      drawOverlay(found, capCanvas.width, capCanvas.height);
+      setTagStatus(found.length > 0 ? '' : '文字を探しています…値札にゆっくり近づけてみてください');
+      await new Promise(r=>setTimeout(r, 400));
+    }
+  } finally {
+    liveBusy = false;
+    if(!liveActive && overlayEl){
+      const ctx = overlayEl.getContext('2d');
+      ctx && ctx.clearRect(0, 0, overlayEl.width, overlayEl.height);
+    }
+  }
+}
+
+function drawOverlay(items, srcW, srcH){
+  if(!overlayEl || !videoEl) return;
+  const dispW = camStage.clientWidth;
+  const dispH = camStage.clientHeight;
+  overlayEl.width = dispW;
+  overlayEl.height = dispH;
+  const ctx = overlayEl.getContext('2d');
+  ctx.clearRect(0, 0, dispW, dispH);
+
+  // object-fit:cover mapping
+  const videoRatio = srcW / srcH;
+  const dispRatio = dispW / dispH;
+  let drawW, drawH, offX, offY;
+  if(videoRatio > dispRatio){
+    drawH = dispH; drawW = dispH * videoRatio;
+    offX = (dispW - drawW) / 2; offY = 0;
+  } else {
+    drawW = dispW; drawH = dispW / videoRatio;
+    offX = 0; offY = (dispH - drawH) / 2;
+  }
+  const sx = drawW / srcW;
+  const sy = drawH / srcH;
+
+  for(const item of items){
+    const b = item.bbox;
+    const x = offX + b.x0 * sx;
+    const y = offY + b.y0 * sy;
+    const w = (b.x1 - b.x0) * sx;
+    const h = (b.y1 - b.y0) * sy;
+    const fontSize = Math.max(12, Math.min(20, h * 0.7));
+    ctx.fillStyle = 'rgba(16,23,26,0.85)';
+    ctx.fillRect(x, y, Math.max(w, ctx.measureText(item.ja).width + 12), h);
+    ctx.fillStyle = '#e7b34e';
+    ctx.font = `700 ${fontSize}px 'Zen Kaku Gothic New', sans-serif`;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(item.ja, x + 6, y + h / 2, Math.max(w - 8, dispW - x - 12));
+  }
 }
 </script>
 </body>
